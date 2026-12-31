@@ -107,11 +107,16 @@ priv fn sky(mut v: ui.View<bloodshot.PreviewMsg>, sec: f32, stars: bool) {
     C(mut v, "bush3", 648.0, 388.0, 40.0, FAR)
     C(mut v, "bush4", 706.0, 394.0, 28.0, FAR)
     P(mut v, "ground", 0.0, 398.0, 960.0, 142.0, GROUND)
-    // Low fog bands stay inside the frame; slow alpha breathing gives motion.
-    let fa = 0.82 + 0.18 * sinf(sec * 0.31)
-    P(mut v, "fog0", 0.0, 366.0, 960.0, 20.0, ui.Color.srgb(150u8, 166u8, 196u8, 0.07 * fa))
-    P(mut v, "fog1", 0.0, 392.0, 960.0, 26.0, ui.Color.srgb(150u8, 166u8, 196u8, 0.11 * fa))
-    P(mut v, "fog2", 0.0, 424.0, 960.0, 30.0, ui.Color.srgb(150u8, 166u8, 196u8, 0.08 * fa))
+    // Soft fog blobs along the ground: overlapping low-alpha discs avoid
+    // the hard horizontal stripe look of full-width rectangles.
+    for i in 0..8 {
+        let fx = 60.0 + i.to_f32() * 120.0 + sinf(sec * 0.18 + i.to_f32() * 1.7) * 12.0
+        C(mut v, "fa$i", fx, 400.0, 46.0, ui.Color.srgb(150u8, 166u8, 196u8, 0.038))
+    }
+    for i in 0..7 {
+        let fx = 90.0 + i.to_f32() * 130.0 + sinf(sec * 0.14 + i.to_f32() * 2.3) * 14.0
+        C(mut v, "fb$i", fx, 432.0, 60.0, ui.Color.srgb(150u8, 166u8, 196u8, 0.032))
+    }
 }
 
 // ── S1: house establishing ───────────────────────────────────────────────
@@ -154,9 +159,10 @@ priv fn shot_house(mut v: ui.View<bloodshot.PreviewMsg>,
     // Hanging bulb under the eave
     let bc = bulb(sec * 1.3 + 2.0)
     P(mut v, "bulb_cord", 469.0, 240.0, 2.0, 14.0, ROOF)
-    C(mut v, "bulb_glow_big", 470.0, 262.0, 30.0, LAMP_GLOW)
-    C(mut v, "bulb_glow", 470.0, 262.0, 16.0, LAMP_GLOW)
+    C(mut v, "bulb_glow_big", 470.0, 262.0, 36.0, ui.Color.srgb(255u8, 170u8, 80u8, 0.08))
+    C(mut v, "bulb_glow", 470.0, 262.0, 17.0, ui.Color.srgb(255u8, 170u8, 80u8, 0.16))
     C(mut v, "bulb", 470.0, 262.0, 6.5, bc)
+    C(mut v, "bulb_hot", 470.0, 262.0, 2.6, ui.Color.srgb(255u8, 244u8, 214u8, 1.0))
 }
 
 // ── S2: distant tik-tik figure ────────────────────────────────────────────
@@ -177,25 +183,26 @@ priv fn shot_figure(mut v: ui.View<bloodshot.PreviewMsg>,
     C(mut v, "fig_tree_c2", 568.0, 298.0, 36.0, FAR)
     C(mut v, "fig_tree_c3", 646.0, 300.0, 38.0, FAR)
 
-    // The distant person (small, centered on the path)
+    // Cool separation glows behind the figure so it reads against the field.
+    C(mut v, "fig_pool", 474.0, 404.0, 52.0, ui.Color.srgb(120u8, 150u8, 210u8, 0.07))
+    C(mut v, "fig_rim", 474.0, 344.0, 42.0, ui.Color.srgb(96u8, 124u8, 184u8, 0.10))
+
+    // The distant person (slightly enlarged, blue-charcoal silhouette)
     let bob = sinf(sec * 2.1) * 1.4
     let click = 0.5 + 0.5 * sinf(sec * 13.5)
     let fy = 356.0 + bob
     // legs
-    R(mut v, "fig_leg_l", 461.0, fy + 18.0, 9.0, 28.0, 4.0, SIL)
-    R(mut v, "fig_leg_r", 478.0, fy + 18.0, 9.0, 28.0, 4.0, SIL)
+    R(mut v, "fig_leg_l", 458.0, fy + 20.0, 11.0, 32.0, 5.0, SIL_2)
+    R(mut v, "fig_leg_r", 480.0, fy + 20.0, 11.0, 32.0, 5.0, SIL_2)
     // body
-    R(mut v, "fig_body", 454.0, fy - 22.0, 40.0, 48.0, 13.0, SIL)
+    R(mut v, "fig_body", 450.0, fy - 24.0, 48.0, 54.0, 15.0, SIL_2)
     // head
-    C(mut v, "fig_head", 474.0, fy - 34.0, 13.0, SIL)
+    C(mut v, "fig_head", 474.0, fy - 38.0, 15.0, SIL_2)
     // clicking arm: short rounded rect whose height/pulse sells the rhythm
-    let arm_h = 22.0 + click * 9.0
-    R(mut v, "fig_arm", 490.0, fy - 14.0 - click * 3.0, 8.0, arm_h, 4.0, SIL)
+    let arm_h = 24.0 + click * 10.0
+    R(mut v, "fig_arm", 494.0, fy - 16.0 - click * 3.0, 9.0, arm_h, 4.0, SIL_2)
     // faint hand glint
-    C(mut v, "fig_hand", 494.0, fy - 14.0 - click * 3.0 + arm_h, 3.2, WARM_DIM)
-
-    // Low fog swallowing the feet
-    P(mut v, "fig_fog", 360.0, 392.0, 240.0, 26.0, FOG)
+    C(mut v, "fig_hand", 498.5, fy - 16.0 - click * 3.0 + arm_h, 3.4, WARM)
 }
 
 // ── S3: interior wide, family wakes ───────────────────────────────────────
@@ -219,8 +226,10 @@ priv fn shot_room_wide(mut v: ui.View<bloodshot.PreviewMsg>,
     // Hanging bulb + fan
     let bc = bulb(sec)
     P(mut v, "bulb_cord", 479.0, 0.0, 2.0, 92.0, ROOF)
-    C(mut v, "bulb_glow", 480.0, 102.0, 52.0, LAMP_GLOW)
+    C(mut v, "bulb_glow_big3", 480.0, 102.0, 58.0, ui.Color.srgb(255u8, 170u8, 80u8, 0.08))
+    C(mut v, "bulb_glow", 480.0, 102.0, 26.0, ui.Color.srgb(255u8, 170u8, 80u8, 0.16))
     C(mut v, "bulb", 480.0, 102.0, 10.0, bc)
+    C(mut v, "bulb_hot3", 480.0, 102.0, 3.6, ui.Color.srgb(255u8, 244u8, 214u8, 1.0))
     P(mut v, "fan_rod", 618.0, 0.0, 4.0, 46.0, FAN)
     C(mut v, "fan_disc", 620.0, 74.0, 60.0, FAN_DISC)
     R(mut v, "fan_bar_h", 552.0, 69.5, 136.0, 9.0, 4.0, FAN)
@@ -234,8 +243,13 @@ priv fn shot_room_wide(mut v: ui.View<bloodshot.PreviewMsg>,
     P(mut v, "leg3", 196.0, 404.0, 10.0, 34.0, WOOD)
     P(mut v, "leg4", 512.0, 404.0, 10.0, 34.0, WOOD)
 
-    // Blanket mound
+    // Blanket mound + fold
     R(mut v, "blanket", 168.0, 330.0, 384.0, 72.0, 34.0, BLANKET)
+    R(mut v, "blanket_fold", 182.0, 372.0, 356.0, 6.0, 3.0, ui.Color.srgb(44u8, 30u8, 38u8, 0.9))
+    // Pillows behind the lying heads
+    R(mut v, "pillow_m", 296.0, 326.0, 74.0, 30.0, 15.0, ui.Color.srgb(66u8, 46u8, 52u8, 1.0))
+    R(mut v, "pillow_c", 372.0, 332.0, 60.0, 26.0, 13.0, ui.Color.srgb(66u8, 46u8, 52u8, 1.0))
+    R(mut v, "pillow_g", 428.0, 324.0, 72.0, 32.0, 16.0, ui.Color.srgb(66u8, 46u8, 52u8, 1.0))
 
     // Father sitting up (left): torso + head + glint
     R(mut v, "father_body", 206.0, 296.0, 52.0, 88.0, 16.0, SIL)
@@ -259,13 +273,18 @@ priv fn shot_reactions(mut v: ui.View<bloodshot.PreviewMsg>,
 
     // Big bulb glow at top (kept inside the frame)
     let bc = bulb(sec * 1.2)
-    C(mut v, "glow4_big", 470.0, 96.0, 66.0, LAMP_GLOW)
-    C(mut v, "glow4", 470.0, 82.0, 42.0, LAMP_GLOW)
+    C(mut v, "glow4_big", 470.0, 96.0, 72.0, ui.Color.srgb(255u8, 170u8, 80u8, 0.07))
+    C(mut v, "glow4", 470.0, 82.0, 34.0, ui.Color.srgb(255u8, 170u8, 80u8, 0.15))
     C(mut v, "bulb4", 470.0, 82.0, 11.0, bc)
+    C(mut v, "hot4", 470.0, 82.0, 4.0, ui.Color.srgb(255u8, 244u8, 214u8, 1.0))
     P(mut v, "cord4", 469.0, 0.0, 2.0, 72.0, ROOF)
 
-    // Blanket fills the bottom edge exactly
-    R(mut v, "blanket4", 0.0, 360.0, 960.0, 180.0, 58.0, BLANKET)
+    // Blanket fills the bottom edge exactly, with a fold and pillows.
+    R(mut v, "blanket4", 0.0, 366.0, 960.0, 174.0, 26.0, BLANKET)
+    R(mut v, "fold4", 0.0, 420.0, 960.0, 7.0, 3.0, ui.Color.srgb(44u8, 30u8, 38u8, 0.9))
+    R(mut v, "pillow4_m", 330.0, 268.0, 86.0, 40.0, 18.0, ui.Color.srgb(66u8, 46u8, 52u8, 1.0))
+    R(mut v, "pillow4_c", 492.0, 296.0, 66.0, 34.0, 16.0, ui.Color.srgb(66u8, 46u8, 52u8, 1.0))
+    R(mut v, "pillow4_g", 672.0, 258.0, 92.0, 42.0, 20.0, ui.Color.srgb(66u8, 46u8, 52u8, 1.0))
 
     // Father (left, larger)
     R(mut v, "f4_body", 120.0, 250.0, 96.0, 150.0, 30.0, SIL)
@@ -294,12 +313,18 @@ priv fn shot_reactions(mut v: ui.View<bloodshot.PreviewMsg>,
 priv fn shot_door(mut v: ui.View<bloodshot.PreviewMsg>,
                   mut stage: bloodshot.Stage, sec: f32) {
     P(mut v, "wall5", 0.0, 0.0, 960.0, 492.0, ROOM)
-    P(mut v, "floor5", 0.0, 492.0, 960.0, 48.0, FLOOR)
+    // Slightly lighter wood floor so the black shadow reads on it.
+    P(mut v, "floor5", 0.0, 492.0, 960.0, 48.0, ui.Color.srgb(36u8, 29u8, 42u8, 1.0))
+    P(mut v, "board1", 0.0, 508.0, 960.0, 2.0, ui.Color.srgb(21u8, 17u8, 27u8, 1.0))
+    P(mut v, "board2", 0.0, 526.0, 960.0, 2.0, ui.Color.srgb(21u8, 17u8, 27u8, 1.0))
 
-    // Knock shake after 33.45 s
+    // Knock shake + brief warm flash after 33.45 s
     let since_knock = sec - 33.45
     let sh = if since_knock > 0.0 {
-        sinf(since_knock * 62.0) * 7.0 * (1.0 - ui.clamp01(since_knock / 0.5))
+        sinf(since_knock * 58.0) * 13.0 * (1.0 - ui.clamp01(since_knock / 0.6))
+    } else { 0.0 }
+    let kf = if since_knock > 0.0 && since_knock < 0.22 {
+        (1.0 - since_knock / 0.22) * 0.18
     } else { 0.0 }
 
     // Weak side bulb
@@ -314,6 +339,9 @@ priv fn shot_door(mut v: ui.View<bloodshot.PreviewMsg>,
     P(mut v, "d5_in2", 372.0 + sh, 300.0, 216.0, 150.0, FRAME)
     P(mut v, "d5_in2b", 380.0 + sh, 308.0, 200.0, 134.0, DOOR)
     C(mut v, "d5_knob", 586.0 + sh, 300.0, 7.0, WOOD)
+    // Impact flash across the door panel
+    P(mut v, "knock_flash", 348.0 + sh, 108.0, 264.0, 384.0,
+      ui.Color.srgb(255u8, 214u8, 160u8, kf))
 
     // Cold gap under the door
     P(mut v, "d5_gap", 350.0 + sh, 486.0, 260.0, 5.0, COLD)
@@ -322,10 +350,10 @@ priv fn shot_door(mut v: ui.View<bloodshot.PreviewMsg>,
     let p = ui.clamp01((sec - 28.0) / 5.0)
     let w = 210.0 + p * 560.0
     let sway = sinf(sec * 1.7) * 9.0
-    let shadow_a = 0.55 + p * 0.25
+    let shadow_a = 0.72 + p * 0.22
     let shadow_c = ui.Color.srgb(0u8, 0u8, 0u8, shadow_a)
-    R(mut v, "shadow_body", 480.0 - w / 2.0 + sway, 486.0, w, 26.0, 13.0, shadow_c)
-    C(mut v, "shadow_head", 480.0 - w / 2.0 + sway + 26.0, 486.0, 17.0, shadow_c)
+    R(mut v, "shadow_body", 480.0 - w / 2.0 + sway, 482.0, w, 32.0, 16.0, shadow_c)
+    C(mut v, "shadow_head", 480.0 - w / 2.0 + sway + 30.0, 482.0, 20.0, shadow_c)
 }
 
 // ── S6: black + title ─────────────────────────────────────────────────────

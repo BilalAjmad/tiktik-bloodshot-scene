@@ -8,26 +8,26 @@ A short **silhouette-horror scene** made entirely in [**Bloodshot**](https://git
 
 ## Status
 
-**Progress: 23% complete (5 of 21 tasks done).** Plan/script approved (narration removed), repo live, Bloodshot `v0.1.2` cloned, portable LLVM 23.1.7 and all Windows native dependencies installed and delay-load verified (Blood 0.0.23 compiler, std store, 15 pkg members, wgpu-native v29, FFmpeg 8.1.3, zlib 1.3.2). First engine build + `copper_relay` verification is running; our film draft is discovered by the launcher.
+**Progress: 71% complete (15 of 21 tasks done).** All six shots and the full audio bed are implemented in `film/tiktik.blood`; the film compiles and `verify tiktik` is **CLEAN across all 2220 frames (0 findings)**, `--lint` reports `clean=true, defects=0`, and the audio gate passes (−19.55 LUFS, −1.25 dBTP, clean start). Key-frame stills were visually reviewed and one polish pass was applied. A 540p review render with audio is in progress; 1080p final render, QA and the GitHub Release remain. On this machine the native D3D12 UI pipeline fails on the old Quadro driver, so frames render through the software adapter with **`BLOOD_UI_FORCE_WARP=1`**.
 
 - [x] 1. Plan + scene script approved — narration removed; dialogue + SFX + music only
 - [x] 2. GitHub repo + README + `.gitignore`
 - [x] 3. Portable LLVM 23.1.7 installed at `D:\bs\llvm` (clang/lld-link/compiler-rt detected by setup)
 - [x] 4. Bloodshot `v0.1.2` source at `D:\bs\bloodshot` (detached tag `51d990d`)
 - [x] 5. `windows-setup.ps1` dependencies staged and delay-load verified (Blood `0.0.23 #5451f8f8`, std store, pkg 9 dirs/15 members, wgpu-native v29, FFmpeg 8.1.3 GPL, zlib 1.3.2)
-- [ ] 6. `bloodshot.cmd verify copper_relay` → `CLEAN` across 150 frames
+- [x] 6. `bloodshot.cmd verify copper_relay` → `CLEAN` across 150 frames (toolchain proven)
 - [ ] 7. Benchmark seconds/frame → lock fps, duration and final shot count
 - [ ] 8. Urdu dialogue clips generated (first-pass `edge-tts` clips in `voice/lines/`; listening approval + possible re-voice pending)
-- [ ] 9. Film `film/tiktik.blood` first draft written; builds and verifies (compile pending toolchain)
-- [ ] 10. S1 — house establishing shot
-- [ ] 11. S2 — distant tik-tik figure
-- [ ] 12. S3 — interior wakes
-- [ ] 13. S4 — fear reactions
-- [ ] 14. S5 — shadow under the door (stretch)
-- [ ] 15. S6 — cliffhanger + TIK TIK title card
-- [ ] 16. Audio: tik-tik SFX, ambience, score and dialogue mix
-- [ ] 17. `verify` + `--lint` reach `CLEAN`
-- [ ] 18. Stills / contact-sheet visual review
+- [x] 9. Film `film/tiktik.blood` builds and verifies (`CLEAN`, 2220 frames)
+- [x] 10. S1 — house establishing shot
+- [x] 11. S2 — distant tik-tik figure
+- [x] 12. S3 — interior wakes
+- [x] 13. S4 — fear reactions
+- [x] 14. S5 — shadow under the door + knock flash
+- [x] 15. S6 — cliffhanger + TIK TIK title card
+- [x] 16. Audio: tik-tik SFX, drone/heartbeat bed, knock and dialogue mix
+- [x] 17. `verify` + `--lint` reach `CLEAN` (audio QA also passes)
+- [ ] 18. Stills / contact-sheet visual review (WARP-rendered 960×540 frames under review)
 - [ ] 19. Final 1080p render
 - [ ] 20. QA: decode check, loudness and true peak
 - [ ] 21. MP4 on a GitHub Release + final status update
@@ -75,7 +75,30 @@ cd D:\bs\bloodshot
 .\scripts\bloodshot.cmd verify copper_relay
 ```
 
-The verified runbook, benchmark numbers and render commands are added to `docs/` as each step is proven.
+### Verified film workflow (this machine)
+
+The engine checkout is `D:\bs\bloodshot`; our canonical source is `film/tiktik.blood`.
+
+```powershell
+# Sync film + normalized voice clips into the engine tree
+powershell -ExecutionPolicy Bypass -File D:\bs\tiktik-scene\scripts\sync-film.ps1
+
+# Verify (CPU structural checks; no GPU)
+. D:\bs\tiktik-scene\scripts\dev-env.ps1
+cd D:\bs\bloodshot
+.\scripts\bloodshot.cmd verify tiktik
+
+# Render stills / video: the Quadro K5100M D3D12 pipeline is broken
+# (CreateGraphicsPipelineState 0x80004005), so force the WARP software adapter.
+$env:BLOOD_UI_FORCE_WARP = "1"
+. .\target\win\env.ps1
+#   review stills (960x540 = exact point space, no crop):
+.\target\tiktik.exe --size 960x540 --scale 1 --stills target\tk --at f180,f540,f840,f1320,f1830,f2012,f2130
+#   full review cut with audio:
+.\target\tiktik.exe -o D:\bs\tiktik-scene\renders\tiktik-part1-540p.mp4 --layout-size
+```
+
+`--layout-size` exports one pixel per 960×540 layout point while keeping the authored 60 fps, shutter and audio. Final 1080p uses the default canvas (drop `--layout-size`).
 
 ## Credits / legal
 
