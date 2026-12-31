@@ -293,7 +293,7 @@ priv fn shot_reactions(mut v: ui.View<bloodshot.PreviewMsg>,
 
 // ── S5: door + approaching shadow ─────────────────────────────────────────
 priv fn shot_door(mut v: ui.View<bloodshot.PreviewMsg>,
-                  mut stage: bloodshot.Stage, sec: f32, t: u64) {
+                  mut stage: bloodshot.Stage, sec: f32) {
     P(mut v, "wall5", 0.0, 0.0, 960.0, 492.0, ROOM)
     P(mut v, "floor5", 0.0, 492.0, 960.0, 48.0, FLOOR)
 
@@ -360,7 +360,7 @@ impl bloodshot.Painter for Tiktik {
             } else if t < C5_NS {
                 shot_reactions(mut v, mut stage, sec)
             } else if t < C6_NS {
-                shot_door(mut v, mut stage, sec, t)
+                shot_door(mut v, mut stage, sec)
             } else {
                 shot_title(mut v, mut stage, sec)
             }
