@@ -8,13 +8,13 @@ A short **silhouette-horror scene** made entirely in [**Bloodshot**](https://git
 
 ## Status
 
-**Progress: 14% complete (3 of 21 tasks done).** Plan/script approved (narration removed), repo live, Bloodshot `v0.1.2` cloned, first full film draft + 5 Urdu voice clips generated. LLVM toolchain downloading; first compile is the next gate.
+**Progress: 23% complete (5 of 21 tasks done).** Plan/script approved (narration removed), repo live, Bloodshot `v0.1.2` cloned, portable LLVM 23.1.7 and all Windows native dependencies installed and delay-load verified (Blood 0.0.23 compiler, std store, 15 pkg members, wgpu-native v29, FFmpeg 8.1.3, zlib 1.3.2). First engine build + `copper_relay` verification is running; our film draft is discovered by the launcher.
 
 - [x] 1. Plan + scene script approved — narration removed; dialogue + SFX + music only
 - [x] 2. GitHub repo + README + `.gitignore`
-- [ ] 3. Portable LLVM 23.1.7 installed at `D:\bs\llvm` (archive downloaded, extraction next)
+- [x] 3. Portable LLVM 23.1.7 installed at `D:\bs\llvm` (clang/lld-link/compiler-rt detected by setup)
 - [x] 4. Bloodshot `v0.1.2` source at `D:\bs\bloodshot` (detached tag `51d990d`)
-- [ ] 5. `windows-setup.ps1` dependencies staged (Blood toolchain, pkg, wgpu-native, FFmpeg 8.1.3, zlib)
+- [x] 5. `windows-setup.ps1` dependencies staged and delay-load verified (Blood `0.0.23 #5451f8f8`, std store, pkg 9 dirs/15 members, wgpu-native v29, FFmpeg 8.1.3 GPL, zlib 1.3.2)
 - [ ] 6. `bloodshot.cmd verify copper_relay` → `CLEAN` across 150 frames
 - [ ] 7. Benchmark seconds/frame → lock fps, duration and final shot count
 - [ ] 8. Urdu dialogue clips generated (first-pass `edge-tts` clips in `voice/lines/`; listening approval + possible re-voice pending)
