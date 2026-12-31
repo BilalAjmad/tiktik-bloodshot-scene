@@ -1,0 +1,49 @@
+# --- Secrets / credentials (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+*service-account*.json
+*token*.txt
+*secret*.txt
+
+# --- Bloodshot engine / build artifacts (engine lives at D:\bs\bloodshot) ---
+target/
+.toolchain/
+.bloodshot/
+*.blood-cache/
+
+# --- Generated audio intermediates (final mp3 clips ARE committed) ---
+voice/wav/
+voice/**/*.wav
+
+# --- Renders / large binaries (MP4 ships via GitHub Releases) ---
+renders/*.mp4
+renders/*.mov
+*.mp4
+*.mov
+*.mkv
+*.wav
+
+# --- Python TTS virtualenv / caches ---
+tts-venv/
+__pycache__/
+*.pyc
+.pip-cache/
+
+# --- Logs / temp ---
+*.log
+tmp/
+
+# --- OS / editor ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
