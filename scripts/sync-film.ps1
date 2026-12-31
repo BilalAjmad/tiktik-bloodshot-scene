@@ -17,9 +17,14 @@ Write-Host "[sync] film -> $flagship\tiktik.blood"
 $voiceDst = Join-Path $env:BS_ROOT "target\tiktik-voice"
 New-Item -ItemType Directory -Force -Path $voiceDst | Out-Null
 
+# Prefer the Bloodshot-staged FFmpeg 8.x (has loudnorm); fall back to PATH.
+$ff = Join-Path $env:BS_ROOT "target\win\bin\ffmpeg.exe"
+if (-not (Test-Path $ff)) { $ff = "ffmpeg" }
 Get-ChildItem (Join-Path $repo "voice\lines\*.mp3") | ForEach-Object {
     $wav = Join-Path $voiceDst ($_.BaseName + ".wav")
-    & ffmpeg -y -v error -i $_.FullName -ar 48000 -ac 2 -c:a pcm_s16le $wav
+    # Speech-normalize to ~-19 LUFS with a -4 dBTP ceiling so the delivery
+    # mix (bed + dialogue) stays under the verifier's -1.0 dBTP gate.
+    & $ff -y -v error -i $_.FullName -af "loudnorm=I=-19:TP=-4.0:LRA=11" -ar 48000 -ac 2 -c:a pcm_s16le $wav
     if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on $($_.Name)" }
     Write-Host "[sync] voice -> $wav"
 }
