@@ -1,0 +1,495 @@
+/// TIK TIK — Part 1. A pure-scene silhouette horror short (no narration).
+/// Night, an old courtyard house. A distant figure makes an ambiguous human
+/// "tik-tik" sound; the family inside hears it and freezes with fear.
+/// Stage coordinates: 960 x 540 points (same as the shipped examples).
+namespace bloodshot.tiktik
+
+// ── Timeline (nanoseconds) ────────────────────────────────────────────────
+priv const DURATION_NS: u64 = 37000000000u64
+
+// Editorial cut points (ms -> ns)
+priv const C2_NS: u64 = 6500000000u64   // S1 house -> S2 distant figure
+priv const C3_NS: u64 = 12000000000u64  // S2 -> S3 interior wide
+priv const C4_NS: u64 = 20000000000u64  // S3 -> S4 fear medium shot
+priv const C5_NS: u64 = 28000000000u64  // S4 -> S5 door shadow
+priv const C6_NS: u64 = 34000000000u64  // S5 -> S6 black + title
+
+// Dialogue starts (measured from the generated edge-tts clips)
+priv const D1_NS: u64 = 12300000000u64
+priv const D2_NS: u64 = 15900000000u64
+priv const D3_NS: u64 = 20300000000u64
+priv const D4_NS: u64 = 23800000000u64
+priv const D5_NS: u64 = 28400000000u64
+
+// ── Palette ───────────────────────────────────────────────────────────────
+priv const INK: ui.Color       = ui.Color.srgb(5u8, 7u8, 14u8, 1.0)
+priv const SKY_TOP: ui.Color   = ui.Color.srgb(6u8, 9u8, 20u8, 1.0)
+priv const SKY_BOT: ui.Color   = ui.Color.srgb(18u8, 24u8, 44u8, 1.0)
+priv const STAR: ui.Color      = ui.Color.srgb(214u8, 224u8, 255u8, 0.75)
+priv const MOON: ui.Color      = ui.Color.srgb(228u8, 234u8, 248u8, 1.0)
+priv const MOON_GLOW: ui.Color = ui.Color.srgb(170u8, 190u8, 240u8, 0.16)
+priv const FOG: ui.Color       = ui.Color.srgb(150u8, 166u8, 196u8, 0.10)
+priv const FOG_2: ui.Color     = ui.Color.srgb(150u8, 166u8, 196u8, 0.07)
+priv const FAR: ui.Color       = ui.Color.srgb(11u8, 15u8, 28u8, 1.0)
+priv const GROUND: ui.Color    = ui.Color.srgb(9u8, 11u8, 20u8, 1.0)
+priv const WALL: ui.Color      = ui.Color.srgb(15u8, 19u8, 33u8, 1.0)
+priv const ROOF: ui.Color      = ui.Color.srgb(8u8, 11u8, 21u8, 1.0)
+priv const DOOR: ui.Color      = ui.Color.srgb(8u8, 10u8, 18u8, 1.0)
+priv const FRAME: ui.Color     = ui.Color.srgb(34u8, 28u8, 32u8, 1.0)
+priv const SIL: ui.Color       = ui.Color.srgb(7u8, 9u8, 17u8, 1.0)
+priv const SIL_2: ui.Color     = ui.Color.srgb(20u8, 22u8, 36u8, 1.0)
+priv const WARM: ui.Color      = ui.Color.srgb(255u8, 178u8, 86u8, 1.0)
+priv const WARM_DIM: ui.Color  = ui.Color.srgb(150u8, 92u8, 42u8, 1.0)
+priv const LAMP_GLOW: ui.Color = ui.Color.srgb(255u8, 170u8, 80u8, 0.20)
+priv const COLD: ui.Color      = ui.Color.srgb(120u8, 152u8, 205u8, 0.55)
+priv const ROOM: ui.Color      = ui.Color.srgb(24u8, 19u8, 25u8, 1.0)
+priv const FLOOR: ui.Color     = ui.Color.srgb(12u8, 10u8, 17u8, 1.0)
+priv const WOOD: ui.Color      = ui.Color.srgb(48u8, 33u8, 23u8, 1.0)
+priv const BLANKET: ui.Color   = ui.Color.srgb(58u8, 39u8, 45u8, 1.0)
+priv const FAN: ui.Color       = ui.Color.srgb(34u8, 32u8, 45u8, 1.0)
+priv const FAN_DISC: ui.Color  = ui.Color.srgb(46u8, 46u8, 64u8, 0.35)
+priv const PAPER: ui.Color     = ui.Color.srgb(244u8, 236u8, 214u8, 1.0)
+priv const TITLE_SUB: ui.Color = ui.Color.srgb(168u8, 156u8, 140u8, 1.0)
+priv const BLACK: ui.Color     = ui.Color.srgb(0u8, 0u8, 0u8, 1.0)
+
+// ── Small helpers ─────────────────────────────────────────────────────────
+priv fn sinf(x: f32) -> f32 { std.f64.sin(x.to_f64()).to_f32() }
+
+priv fn P(mut v: ui.View<bloodshot.PreviewMsg>, key: str,
+          x: f32, y: f32, w: f32, h: f32, c: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(x, y, w, h),
+        bloodshot.PanelSpec { fill: c })
+}
+
+priv fn R(mut v: ui.View<bloodshot.PreviewMsg>, key: str,
+          x: f32, y: f32, w: f32, h: f32, rad: f32, c: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(x, y, w, h),
+        bloodshot.PanelSpec { radius: rad, fill: c })
+}
+
+priv fn C(mut v: ui.View<bloodshot.PreviewMsg>, key: str,
+          cx: f32, cy: f32, r: f32, c: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key,
+        ui.Rect.new(cx - r, cy - r, 2.0 * r, 2.0 * r),
+        bloodshot.PanelSpec { radius: r, fill: c })
+}
+
+priv fn T(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage,
+          key: str, txt: str, x: f32, y: f32, size: f32, c: ui.Color) {
+    bloodshot.draw_text(mut v, mut stage, key, txt,
+        bloodshot.TextSpec { x, y, size_pt: size, face: ui.FACE_MEDIUM, ink: c })
+}
+
+priv fn bulb(sec: f32) -> ui.Color {
+    let f = ui.clamp01(0.82 + 0.18 * sinf(sec * 19.0) * sinf(sec * 6.7))
+    bloodshot.mix_color(WARM_DIM, WARM, f)
+}
+
+// Shared night sky: banded gradient, stars, moon, far tree line, ground.
+priv fn sky(mut v: ui.View<bloodshot.PreviewMsg>, sec: f32, stars: bool) {
+    for i in 0..8 {
+        let k = i.to_f32() / 7.0
+        let c = bloodshot.mix_color(SKY_TOP, SKY_BOT, k)
+        P(mut v, "sky$i", 0.0, 67.0 * i.to_f32(), 960.0, 69.0, c)
+    }
+    if stars {
+        for i in 0..12 {
+            let sx = 48.0 + i.to_f32() * 79.0
+            let sy = 40.0 + if i > 5 { 54.0 } else { 0.0 }
+            C(mut v, "star$i", sx, sy, 1.5, STAR)
+        }
+    }
+    C(mut v, "moon_glow2", 772.0, 98.0, 62.0, MOON_GLOW)
+    C(mut v, "moon_glow1", 772.0, 98.0, 44.0, MOON_GLOW)
+    C(mut v, "moon", 772.0, 98.0, 28.0, MOON)
+    // Far bushes / tree line
+    C(mut v, "bush1", 96.0, 384.0, 46.0, FAR)
+    C(mut v, "bush2", 152.0, 392.0, 32.0, FAR)
+    C(mut v, "bush3", 648.0, 388.0, 40.0, FAR)
+    C(mut v, "bush4", 706.0, 394.0, 28.0, FAR)
+    P(mut v, "ground", 0.0, 398.0, 960.0, 142.0, GROUND)
+    // Drifting fog bands
+    let d = sinf(sec * 0.21) * 26.0
+    P(mut v, "fog0", -140.0 + d, 366.0, 1240.0, 20.0, FOG_2)
+    P(mut v, "fog1", -100.0 - d * 0.6, 392.0, 1180.0, 26.0, FOG)
+    P(mut v, "fog2", -160.0 + d * 0.4, 424.0, 1280.0, 30.0, FOG_2)
+}
+
+// ── S1: house establishing ───────────────────────────────────────────────
+priv fn shot_house(mut v: ui.View<bloodshot.PreviewMsg>,
+                   mut stage: bloodshot.Stage, sec: f32) {
+    sky(mut v, sec, true)
+
+    // Right-side tree
+    P(mut v, "tree_trunk", 826.0, 250.0, 24.0, 170.0, ROOF)
+    C(mut v, "tree_c1", 838.0, 214.0, 66.0, FAR)
+    C(mut v, "tree_c2", 792.0, 246.0, 50.0, FAR)
+    C(mut v, "tree_c3", 884.0, 248.0, 52.0, FAR)
+
+    // Courtyard side walls (foreground framing)
+    P(mut v, "wall_l", 0.0, 430.0, 196.0, 110.0, ROOF)
+    P(mut v, "wall_l_cap", 0.0, 424.0, 206.0, 10.0, SIL_2)
+    P(mut v, "wall_r", 772.0, 430.0, 188.0, 110.0, ROOF)
+    P(mut v, "wall_r_cap", 764.0, 424.0, 196.0, 10.0, SIL_2)
+
+    // House body + flat parapet roof (common in old South Asian courtyards)
+    P(mut v, "house_body", 250.0, 252.0, 430.0, 150.0, WALL)
+    P(mut v, "roof_slab", 238.0, 238.0, 454.0, 16.0, ROOF)
+    P(mut v, "roof_cap", 238.0, 232.0, 454.0, 7.0, SIL_2)
+
+    // Lit window with flicker + cross bars
+    let wc = bulb(sec)
+    P(mut v, "win_lit", 298.0, 288.0, 78.0, 62.0, wc)
+    P(mut v, "win_v", 335.0, 288.0, 4.0, 62.0, ROOF)
+    P(mut v, "win_h", 298.0, 317.0, 78.0, 4.0, ROOF)
+
+    // Dark window
+    P(mut v, "win_dark", 566.0, 292.0, 62.0, 52.0, DOOR)
+    P(mut v, "win_dark_f", 566.0, 292.0, 62.0, 4.0, FRAME)
+
+    // Door + frame
+    P(mut v, "door_frame", 424.0, 306.0, 78.0, 98.0, FRAME)
+    P(mut v, "door", 431.0, 313.0, 64.0, 91.0, DOOR)
+    C(mut v, "door_knob", 484.0, 360.0, 3.4, WOOD)
+
+    // Hanging bulb under the eave
+    let bc = bulb(sec * 1.3 + 2.0)
+    P(mut v, "bulb_cord", 469.0, 240.0, 2.0, 14.0, ROOF)
+    C(mut v, "bulb_glow_big", 470.0, 262.0, 30.0, LAMP_GLOW)
+    C(mut v, "bulb_glow", 470.0, 262.0, 16.0, LAMP_GLOW)
+    C(mut v, "bulb", 470.0, 262.0, 6.5, bc)
+}
+
+// ── S2: distant tik-tik figure ────────────────────────────────────────────
+priv fn shot_figure(mut v: ui.View<bloodshot.PreviewMsg>,
+                     mut stage: bloodshot.Stage, sec: f32) {
+    sky(mut v, sec, false)
+
+    // Field path (simple dark strip)
+    P(mut v, "path", 404.0, 398.0, 150.0, 142.0, SIL_2)
+
+    // Broken far wall
+    P(mut v, "ruin1", 110.0, 330.0, 230.0, 68.0, FAR)
+    P(mut v, "ruin2", 176.0, 300.0, 96.0, 32.0, FAR)
+
+    // Tree beside the figure
+    P(mut v, "fig_tree_trunk", 600.0, 296.0, 15.0, 98.0, ROOF)
+    C(mut v, "fig_tree_c1", 608.0, 276.0, 50.0, FAR)
+    C(mut v, "fig_tree_c2", 568.0, 298.0, 36.0, FAR)
+    C(mut v, "fig_tree_c3", 646.0, 300.0, 38.0, FAR)
+
+    // The distant person (small, centered on the path)
+    let bob = sinf(sec * 2.1) * 1.4
+    let click = 0.5 + 0.5 * sinf(sec * 13.5)
+    let fy = 356.0 + bob
+    // legs
+    R(mut v, "fig_leg_l", 461.0, fy + 18.0, 9.0, 28.0, 4.0, SIL)
+    R(mut v, "fig_leg_r", 478.0, fy + 18.0, 9.0, 28.0, 4.0, SIL)
+    // body
+    R(mut v, "fig_body", 454.0, fy - 22.0, 40.0, 48.0, 13.0, SIL)
+    // head
+    C(mut v, "fig_head", 474.0, fy - 34.0, 13.0, SIL)
+    // clicking arm: short rounded rect whose height/pulse sells the rhythm
+    let arm_h = 22.0 + click * 9.0
+    R(mut v, "fig_arm", 490.0, fy - 14.0 - click * 3.0, 8.0, arm_h, 4.0, SIL)
+    // faint hand glint
+    C(mut v, "fig_hand", 494.0, fy - 14.0 - click * 3.0 + arm_h, 3.2, WARM_DIM)
+
+    // Low fog swallowing the feet
+    P(mut v, "fig_fog", 360.0, 392.0, 240.0, 26.0, FOG)
+}
+
+// ── S3: interior wide, family wakes ───────────────────────────────────────
+priv fn shot_room_wide(mut v: ui.View<bloodshot.PreviewMsg>,
+                       mut stage: bloodshot.Stage, sec: f32) {
+    // Room shell
+    P(mut v, "wall", 0.0, 0.0, 960.0, 432.0, ROOM)
+    P(mut v, "floor", 0.0, 432.0, 960.0, 108.0, FLOOR)
+
+    // Cold window
+    P(mut v, "window", 108.0, 118.0, 158.0, 158.0, SKY_BOT)
+    P(mut v, "window_moon", 214.0, 150.0, 26.0, 26.0, MOON)
+    P(mut v, "window_v", 185.0, 118.0, 4.0, 158.0, ROOF)
+    P(mut v, "window_h", 108.0, 195.0, 158.0, 4.0, ROOF)
+
+    // Door (right) with thin cold gap at the bottom
+    P(mut v, "door_f", 748.0, 176.0, 120.0, 258.0, FRAME)
+    P(mut v, "door_d", 758.0, 186.0, 100.0, 248.0, DOOR)
+    P(mut v, "door_gap", 760.0, 426.0, 96.0, 4.0, COLD)
+
+    // Hanging bulb + fan
+    let bc = bulb(sec)
+    P(mut v, "bulb_cord", 479.0, 0.0, 2.0, 92.0, ROOF)
+    C(mut v, "bulb_glow", 480.0, 102.0, 52.0, LAMP_GLOW)
+    C(mut v, "bulb", 480.0, 102.0, 10.0, bc)
+    P(mut v, "fan_rod", 478.0, 0.0, 4.0, 42.0, FAN)
+    C(mut v, "fan_disc", 480.0, 66.0, 72.0, FAN_DISC)
+    R(mut v, "fan_bar_h", 408.0, 61.0, 144.0, 9.0, 4.0, FAN)
+    R(mut v, "fan_bar_v", 475.5, 2.0, 9.0, 86.0, 4.0, FAN)
+    C(mut v, "fan_hub", 480.0, 66.0, 14.0, FAN)
+
+    // Charpai frame + legs
+    R(mut v, "charpai", 150.0, 382.0, 420.0, 26.0, 7.0, WOOD)
+    P(mut v, "leg1", 166.0, 406.0, 12.0, 44.0, WOOD)
+    P(mut v, "leg2", 540.0, 406.0, 12.0, 44.0, WOOD)
+    P(mut v, "leg3", 196.0, 404.0, 10.0, 34.0, WOOD)
+    P(mut v, "leg4", 512.0, 404.0, 10.0, 34.0, WOOD)
+
+    // Blanket mound
+    R(mut v, "blanket", 168.0, 330.0, 384.0, 72.0, 34.0, BLANKET)
+
+    // Father sitting up (left): torso + head + glint
+    R(mut v, "father_body", 206.0, 296.0, 52.0, 88.0, 16.0, SIL)
+    C(mut v, "father_head", 232.0, 282.0, 17.0, SIL)
+    C(mut v, "father_eye", 239.0, 280.0, 2.6, WARM)
+
+    // Lying family heads on the pillow line
+    C(mut v, "mother_head", 322.0, 344.0, 15.0, SIL)
+    C(mut v, "mother_eye", 328.0, 342.0, 2.2, WARM)
+    C(mut v, "child_head", 392.0, 349.0, 12.0, SIL)
+    C(mut v, "child_eye", 397.0, 347.0, 1.9, WARM)
+    C(mut v, "grandma_head", 452.0, 342.0, 15.0, SIL)
+    C(mut v, "grandma_eye", 458.0, 340.0, 2.2, WARM)
+}
+
+// ── S4: fear reactions medium shot ────────────────────────────────────────
+priv fn shot_reactions(mut v: ui.View<bloodshot.PreviewMsg>,
+                       mut stage: bloodshot.Stage, sec: f32) {
+    P(mut v, "wall4", 0.0, 0.0, 960.0, 400.0, ROOM)
+    P(mut v, "floor4", 0.0, 400.0, 960.0, 140.0, FLOOR)
+
+    // Big bulb glow at top
+    let bc = bulb(sec * 1.2)
+    C(mut v, "glow4_big", 470.0, 70.0, 120.0, LAMP_GLOW)
+    C(mut v, "glow4", 470.0, 70.0, 52.0, LAMP_GLOW)
+    C(mut v, "bulb4", 470.0, 70.0, 11.0, bc)
+    P(mut v, "cord4", 469.0, 0.0, 2.0, 58.0, ROOF)
+
+    // Blanket fills the bottom
+    R(mut v, "blanket4", -20.0, 352.0, 1000.0, 210.0, 70.0, BLANKET)
+
+    // Father (left, larger)
+    R(mut v, "f4_body", 120.0, 250.0, 96.0, 150.0, 30.0, SIL)
+    C(mut v, "f4_head", 168.0, 214.0, 36.0, SIL)
+    C(mut v, "f4_eye_l", 180.0, 210.0, 4.0, WARM)
+    C(mut v, "f4_eye_r", 158.0, 210.0, 4.0, WARM)
+
+    // Mother (center-left), hand gripping blanket
+    C(mut v, "m4_head", 372.0, 286.0, 29.0, SIL)
+    C(mut v, "m4_eye", 382.0, 282.0, 3.4, WARM)
+    R(mut v, "m4_hand", 330.0, 352.0, 30.0, 18.0, 9.0, SIL)
+
+    // Child (center-right), only eyes over blanket
+    C(mut v, "c4_head", 528.0, 312.0, 23.0, SIL)
+    C(mut v, "c4_eye_l", 536.0, 308.0, 2.8, WARM)
+    C(mut v, "c4_eye_r", 521.0, 308.0, 2.8, WARM)
+
+    // Grandmother (right): head + raised finger to lips
+    C(mut v, "g4_head", 716.0, 276.0, 31.0, SIL)
+    C(mut v, "g4_eye", 706.0, 272.0, 3.6, WARM)
+    C(mut v, "g4_hand", 724.0, 312.0, 13.0, SIL)
+    R(mut v, "g4_finger", 728.0, 268.0, 10.0, 42.0, 5.0, SIL)
+}
+
+// ── S5: door + approaching shadow ─────────────────────────────────────────
+priv fn shot_door(mut v: ui.View<bloodshot.PreviewMsg>,
+                  mut stage: bloodshot.Stage, sec: f32, t: u64) {
+    P(mut v, "wall5", 0.0, 0.0, 960.0, 492.0, ROOM)
+    P(mut v, "floor5", 0.0, 492.0, 960.0, 48.0, FLOOR)
+
+    // Knock shake after 33.45 s
+    let since_knock = sec - 33.45
+    let sh = if since_knock > 0.0 {
+        sinf(since_knock * 62.0) * 7.0 * (1.0 - ui.clamp01(since_knock / 0.5))
+    } else { 0.0 }
+
+    // Weak side bulb
+    C(mut v, "door_glow", 132.0, 120.0, 46.0, LAMP_GLOW)
+    C(mut v, "door_bulb", 132.0, 120.0, 8.0, bulb(sec))
+
+    // Door frame + panel
+    P(mut v, "d5_frame", 326.0 + sh, 86.0, 308.0, 406.0, FRAME)
+    P(mut v, "d5_panel", 348.0 + sh, 108.0, 264.0, 384.0, DOOR)
+    P(mut v, "d5_in1", 372.0 + sh, 138.0, 216.0, 132.0, FRAME)
+    P(mut v, "d5_in1b", 380.0 + sh, 146.0, 200.0, 116.0, DOOR)
+    P(mut v, "d5_in2", 372.0 + sh, 300.0, 216.0, 150.0, FRAME)
+    P(mut v, "d5_in2b", 380.0 + sh, 308.0, 200.0, 134.0, DOOR)
+    C(mut v, "d5_knob", 586.0 + sh, 300.0, 7.0, WOOD)
+
+    // Cold gap under the door
+    P(mut v, "d5_gap", 350.0 + sh, 486.0, 260.0, 5.0, COLD)
+
+    // Shadow stretching across the floor as the sound nears (28.0 -> 33.0 s)
+    let p = ui.clamp01((sec - 28.0) / 5.0)
+    let w = 210.0 + p * 560.0
+    let sway = sinf(sec * 1.7) * 9.0
+    let shadow_a = 0.55 + p * 0.25
+    let shadow_c = ui.Color.srgb(0u8, 0u8, 0u8, shadow_a)
+    R(mut v, "shadow_body", 480.0 - w / 2.0 + sway, 486.0, w, 26.0, 13.0, shadow_c)
+    C(mut v, "shadow_head", 480.0 - w / 2.0 + sway + 26.0, 486.0, 17.0, shadow_c)
+}
+
+// ── S6: black + title ─────────────────────────────────────────────────────
+priv fn shot_title(mut v: ui.View<bloodshot.PreviewMsg>,
+                   mut stage: bloodshot.Stage, sec: f32) {
+    P(mut v, "black", 0.0, 0.0, 960.0, 540.0, BLACK)
+    let k = ui.clamp01((sec - 34.35) / 0.8)
+    let title_c = bloodshot.mix_color(BLACK, PAPER, k)
+    let sub_c = bloodshot.mix_color(BLACK, TITLE_SUB, ui.clamp01((sec - 34.9) / 0.8))
+    T(mut v, mut stage, "title", "TIK TIK", 250.0, 214.0, 96.0, title_c)
+    T(mut v, mut stage, "part2", "P A R T   2", 392.0, 330.0, 26.0, sub_c)
+}
+
+// ── Painter ───────────────────────────────────────────────────────────────
+pub struct Tiktik {}
+
+impl bloodshot.Painter for Tiktik {
+    fn draw(_r: Tiktik, sample: bloodshot.Sample,
+            mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let sec = bloodshot.secs(t)
+        let root_st = v.style(ui.Style { bg: .Some(INK) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark())
+            if t < C2_NS {
+                shot_house(mut v, mut stage, sec)
+            } else if t < C3_NS {
+                shot_figure(mut v, mut stage, sec)
+            } else if t < C4_NS {
+                shot_room_wide(mut v, mut stage, sec)
+            } else if t < C5_NS {
+                shot_reactions(mut v, mut stage, sec)
+            } else if t < C6_NS {
+                shot_door(mut v, mut stage, sec, t)
+            } else {
+                shot_title(mut v, mut stage, sec)
+            }
+        }
+    }
+}
+
+// ── Audio: synthesized bed (ticks / heartbeat / drone / knock) + voices ───
+priv fn voice_clip(id: u32, file: str, at: u64, gain: f32) -> bloodshot.AudioClip {
+    bloodshot.AudioClip {
+        id: bloodshot.ClipId { raw: id },
+        path: file.clone(),
+        start_ns: at,
+        gain_db: gain,
+        fade_in_ns: bloodshot.ms(24),
+        fade_out_ns: bloodshot.ms(90),
+    }
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Tiktik>
+    needs { std.sys.Fs, bloodshot.TextHost }
+    fails { bloodshot.Error } {
+
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("S1")
+    seq.seek(C2_NS)
+    let _ = seq.beat("S2")
+    seq.seek(C3_NS)
+    let _ = seq.beat("S3")
+    seq.seek(C4_NS)
+    let _ = seq.beat("S4")
+    seq.seek(C5_NS)
+    let _ = seq.beat("S5")
+    seq.seek(C6_NS)
+    let _ = seq.beat("S6")
+    let tl = seq.compile_timeline()?
+
+    let cuts: Vec<u64> = [C2_NS, C3_NS, C4_NS, C5_NS, C6_NS]
+
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => {
+            let fx = audio.sfx.Track.new(DURATION_NS, 48000u32)
+
+            // Low horror drone (long low harmonic notes)
+            for k in 0..18 {
+                fx.add_harmonic_tick(k.to_f32() * 2.1, 55.0, 1.9, -27.0)
+            }
+            // Distant tik-tik, section by section (time_s, freq, decay_s, gain_db)
+            for i in 0..6  { fx.add_harmonic_tick(2.2 + i.to_f32() * 0.85, 1300.0, 0.030, -20.0) }
+            for i in 0..10 { fx.add_harmonic_tick(6.8 + i.to_f32() * 0.52, 1250.0, 0.035, -14.0) }
+            for i in 0..8  { fx.add_harmonic_tick(12.3 + i.to_f32() * 0.95, 950.0, 0.040, -18.0) }
+            for i in 0..11 { fx.add_harmonic_tick(20.2 + i.to_f32() * 0.72, 1050.0, 0.040, -15.0) }
+            for i in 0..11 { fx.add_harmonic_tick(28.2 + i.to_f32() * 0.44, 1200.0, 0.045, -10.0) }
+
+            // Heartbeat pairs under the fear + door shots
+            for k in 0..8 {
+                let b = 20.4 + k.to_f32() * 1.6
+                fx.add_harmonic_tick(b, 52.0, 0.18, -9.0)
+                fx.add_harmonic_tick(b + 0.42, 52.0, 0.16, -11.0)
+            }
+
+            // Tension riser + the final wooden knock at the door
+            fx.add_anticipation_riser(32.85, 0.6, -22.0)
+            fx.add_harmonic_tick(33.45, 72.0, 0.55, -4.0)
+            fx.add_harmonic_tick(33.45, 150.0, 0.28, -8.0)
+            fx.add_harmonic_tick(33.46, 2100.0, 0.03, -12.0)
+
+            // One last tik from the black
+            fx.add_harmonic_tick(35.7, 1500.0, 0.10, -13.0)
+
+            let bed = fx.master_clean(-21.5, -2.5)
+            bloodshot.write_wav_i16(wav, bed)?
+
+            [
+                bloodshot.AudioClip.single(wav),
+                voice_clip(1, "target/tiktik-voice/d1_father.wav", D1_NS, -3.0),
+                voice_clip(2, "target/tiktik-voice/d2_mother.wav", D2_NS, -3.0),
+                voice_clip(3, "target/tiktik-voice/d3_child.wav", D3_NS, -2.0),
+                voice_clip(4, "target/tiktik-voice/d4_grandmother.wav", D4_NS, -3.0),
+                voice_clip(5, "target/tiktik-voice/d5_father.wav", D5_NS, -3.0),
+            ]
+        }
+        .None => []
+    }
+
+    bloodshot.Scene<Tiktik> {
+        title: "TIK TIK — Part 1",
+        duration_ns: DURATION_NS,
+        tl,
+        spec: bloodshot.CanvasSpec {
+            shutter_samples: bloodshot.SubSamples(8u8),
+            ..bloodshot.CanvasSpec.hd1080p60()
+        },
+        rig: Tiktik {},
+        auto_glide: true,
+        audio: clips,
+        cuts,
+    }
+}
+
+pub fn tiktik_scene() -> bloodshot.Scene<Tiktik>
+    needs { std.sys.Fs, bloodshot.TextHost }
+    fails { bloodshot.Error } {
+    build_scene(.Some("target/tiktik_bed.wav"))?
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let tmp_dir = std.sys.temp_dir()
+        let (pid, nonce) = std.sys.Fs.temp_seed("tiktik")
+        let wav = std.path.join_in(std.path.host_flavor(), tmp_dir, "bloodshot-tiktik-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("TIK TIK: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}
